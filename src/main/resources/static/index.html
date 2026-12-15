@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crewova — Collaborative Freelancing &amp; Project Recovery</title>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">
+        <div class="brand-icon">C</div>
+        <div>
+            <h1>Crewova</h1>
+            <span class="subtitle">Smart Team Formation &amp; Project Recovery</span>
+        </div>
+    </div>
+    <nav class="nav-tabs">
+        <button class="nav-btn active" data-view="projects">Projects &amp; Workspace</button>
+        <button class="nav-btn" data-view="create">Post Project</button>
+        <button class="nav-btn" data-view="talent">Talent Pool</button>
+        <button class="nav-btn" data-view="analytics">Recovery Evaluation</button>
+    </nav>
+    <div class="user-bar">
+        <select id="quickUserSelect" title="Switch active demo account"></select>
+        <button class="btn btn-outline btn-sm" id="openAuthModalBtn">Register / Login</button>
+    </div>
+</header>
+
+<main class="container">
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- VIEW 1: Projects & Workspace -->
+    <section id="view-projects" class="view active">
+        <div class="split-layout">
+            <aside class="sidebar-panel">
+                <div class="panel-header">
+                    <h2>Projects</h2>
+                    <button class="btn btn-primary btn-sm" id="newProjectShortcutBtn">+ New</button>
+                </div>
+                <div id="projectList" class="project-list"></div>
+            </aside>
+            <div class="detail-panel" id="projectDetailPanel">
+                <div class="empty-state">Select a project to inspect its team, task dependencies, and recovery controls.</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- VIEW 2: Post Project -->
+    <section id="view-create" class="view">
+        <div class="card form-card">
+            <h2>Post a Project &amp; Generate Smart Team</h2>
+            <p class="muted">Crewova divides your project using predefined templates, detects Single-Point-of-Failure (SPOF) tasks, and matches complementary freelancers—including beginners for suitable individual tasks.</p>
+            <form id="createProjectForm" class="form-grid">
+                <div class="form-group full">
+                    <label>Project Title</label>
+                    <input type="text" id="projTitle" required placeholder="e.g., Collaborative Inventory SaaS">
+                </div>
+                <div class="form-group full">
+                    <label>Description</label>
+                    <textarea id="projDesc" rows="3" required placeholder="Describe project goals, deliverables, and collaboration expectations..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Project Template</label>
+                    <select id="projTemplate">
+                        <option value="">-- Custom Skills (No Template) --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Budget (USD)</label>
+                    <input type="number" id="projBudget" min="500" step="100" value="4800" required>
+                </div>
+                <div class="form-group">
+                    <label>Target Deadline</label>
+                    <input type="date" id="projDeadline" required>
+                </div>
+                <div class="form-group">
+                    <label>Payment / Billing Model</label>
+                    <select id="projPaymentModel">
+                        <option value="PER_TASK_FIXED">Per-Task Fixed (Task Level &amp; Capacity Size)</option>
+                        <option value="PER_MONTH">Per-Month Retainer (Prorated to Deadline)</option>
+                        <option value="PER_PROJECT_DEADLINE">Per-Project Deadline (Fixed &amp; Urgency-Aware)</option>
+                        <option value="HOURLY">Hourly Basis</option>
+                    </select>
+                </div>
+                <div class="form-group" id="customSkillsGroup">
+                    <label>Custom Skills (comma-separated, if no template)</label>
+                    <input type="text" id="projSkills" placeholder="UI/UX Design, Spring Boot, MySQL, QA Testing">
+                </div>
+                <div class="form-group full" id="templatePreviewBox"></div>
+                <div class="form-group full actions-row">
+                    <button type="submit" class="btn btn-primary">Generate Recommended Team &amp; Tasks</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <!-- VIEW 3: Talent Pool -->
+    <section id="view-talent" class="view">
+        <div class="panel-header">
+            <div>
+                <h2>Freelancer Talent Pool</h2>
+                <p class="muted">Complementary skills across Expert, Intermediate, and Beginner tiers.</p>
+            </div>
+            <div class="filters-row">
+                <input type="text" id="talentSearch" placeholder="Filter by skill or name...">
+                <select id="talentLevelFilter">
+                    <option value="">All Levels</option>
+                    <option value="EXPERT">Expert</option>
+                    <option value="INTERMEDIATE">Intermediate</option>
+                    <option value="BEGINNER">Beginner</option>
+                </select>
+            </div>
+        </div>
+        <div id="talentGrid" class="talent-grid"></div>
+    </section>
+
+    <!-- VIEW 4: Evaluation Analytics -->
+    <section id="view-analytics" class="view">
+        <div class="panel-header">
+            <div>
+                <h2>Project Recovery &amp; Evaluation Metrics</h2>
+                <p class="muted">Comparing Crewova's dependency-aware recovery against manual task reassignment.</p>
+            </div>
+            <button class="btn btn-outline btn-sm" id="refreshAnalyticsBtn">Refresh Metrics</button>
+        </div>
+        <div id="analyticsKpis" class="kpi-grid"></div>
+        <div class="card" style="margin-top: 1.25rem;">
+            <h3>Recovery Plan History &amp; Baseline Comparison</h3>
+            <div id="recoveryHistoryList"></div>
+        </div>
+    </section>
+</main>
+
+<!-- Auth / Register Modal -->
+<div id="authModal" class="modal hidden">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Register / Login Account</h3>
+            <button class="close-btn" id="closeAuthModalBtn">&times;</button>
+        </div>
+        <div class="modal-tabs">
+            <button class="tab-pill active" data-auth-tab="register">Register</button>
+            <button class="tab-pill" data-auth-tab="login">Login</button>
+        </div>
+        <form id="registerForm" class="form-grid">
+            <div class="form-group full">
+                <label>Full Name</label>
+                <input type="text" id="regName" required placeholder="Alex Rivera">
+            </div>
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="regEmail" required placeholder="alex@example.com">
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="regPass" required value="demo123">
+            </div>
+            <div class="form-group">
+                <label>Role</label>
+                <select id="regRole">
+                    <option value="FREELANCER">Freelancer</option>
+                    <option value="CLIENT">Client</option>
+                </select>
+            </div>
+            <div id="freelancerRegFields" class="form-grid full">
+                <div class="form-group">
+                    <label>Experience Level</label>
+                    <select id="regExpLevel">
+                        <option value="BEGINNER">Beginner (Entry-Level)</option>
+                        <option value="INTERMEDIATE">Intermediate</option>
+                        <option value="EXPERT">Expert</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Hourly Rate ($)</label>
+                    <input type="number" id="regRate" value="25" min="10">
+                </div>
+                <div class="form-group">
+                    <label>Monthly Rate ($)</label>
+                    <input type="number" id="regMonthlyRate" value="2800" min="500">
+                </div>
+                <div class="form-group">
+                    <label>Per-Project Rate ($)</label>
+                    <input type="number" id="regProjectRate" value="1100" min="200">
+                </div>
+                <div class="form-group">
+                    <label>Preferred Billing Model</label>
+                    <select id="regBillingModel">
+                        <option value="PER_TASK_FIXED">Per-Task Fixed</option>
+                        <option value="PER_MONTH">Per-Month</option>
+                        <option value="PER_PROJECT_DEADLINE">Per-Project Deadline</option>
+                        <option value="HOURLY">Hourly</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Weekly Capacity (hrs)</label>
+                    <input type="number" id="regCapacity" value="30" min="5" max="60">
+                </div>
+                <div class="form-group full">
+                    <label>Headline</label>
+                    <input type="text" id="regHeadline" value="Junior Full-Stack Developer">
+                </div>
+                <div class="form-group full">
+                    <label>Skills (comma-separated)</label>
+                    <input type="text" id="regSkills" value="HTML/CSS, Java, QA Testing">
+                </div>
+            </div>
+            <div class="form-group full">
+                <button type="submit" class="btn btn-primary full-width">Create Account</button>
+            </div>
+        </form>
+        <form id="loginForm" class="form-grid hidden">
+            <div class="form-group full">
+                <label>Email</label>
+                <input type="email" id="loginEmail" required placeholder="client@crewova.io">
+            </div>
+            <div class="form-group full">
+                <label>Password</label>
+                <input type="password" id="loginPass" required value="demo123">
+            </div>
+            <div class="form-group full">
+                <button type="submit" class="btn btn-primary full-width">Sign In</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Task Progress / Approval Modal -->
+<div id="taskModal" class="modal hidden">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="taskModalTitle">Update Task</h3>
+            <button class="close-btn" id="closeTaskModalBtn">&times;</button>
+        </div>
+        <div id="taskModalBody"></div>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+</body>
+</html>
