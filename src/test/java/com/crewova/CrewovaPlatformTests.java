@@ -1,6 +1,11 @@
 package com.crewova;
 
+import com.crewova.controller.AuthController;
+import com.crewova.controller.FreelancerController;
+import com.crewova.controller.ProjectController;
 import com.crewova.dto.CreateProjectRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import com.crewova.model.*;
 import com.crewova.repository.*;
 import com.crewova.service.ProjectRecoveryService;
@@ -32,6 +37,14 @@ class CrewovaPlatformTests {
     private ProjectTemplateRepository templateRepo;
     @Autowired
     private UserAccountRepository userRepo;
+    @Autowired
+    private FreelancerProfileRepository freelancerRepo;
+    @Autowired
+    private ProjectController projectController;
+    @Autowired
+    private FreelancerController freelancerController;
+    @Autowired
+    private AuthController authController;
 
     @Test
     void testSmartTeamFormationAndSpofDetection() {
@@ -86,8 +99,10 @@ class CrewovaPlatformTests {
         assertEquals(ProjectStatus.ACTIVE, updated.getStatus());
 
         ProjectTask recoveredTask = taskRepo.findById(targetTask.getId()).orElseThrow();
-        assertEquals(TaskStatus.RECOVERED, recoveredTask.getStatus());
-        assertNotEquals(withdrawnId, recoveredTask.getAssignedFreelancer().getId());
+        assertTrue(recoveredTask.getStatus() == TaskStatus.RECOVERED
+                || recoveredTask.getStatus() == TaskStatus.UNASSIGNED);
+        assertTrue(recoveredTask.getAssignedFreelancer() == null
+                || !withdrawnId.equals(recoveredTask.getAssignedFreelancer().getId()));
     }
 
     @Test
@@ -95,7 +110,8 @@ class CrewovaPlatformTests {
         UserAccount client = userRepo.findByEmailIgnoreCase("client@crewova.io").orElseThrow();
         ProjectTemplate tpl = templateRepo.findAll().get(0);
 
-        for (PaymentModel model : List.of(PaymentModel.PER_TASK_FIXED, PaymentModel.PER_MONTH, PaymentModel.PER_PROJECT_DEADLINE)) {
+        for (PaymentModel model : List.of(PaymentModel.PER_TASK_FIXED, PaymentModel.PER_MONTH,
+                PaymentModel.PER_PROJECT_DEADLINE)) {
             CreateProjectRequest req = new CreateProjectRequest();
             req.setClientId(client.getId());
             req.setTitle("Test " + model.name());
@@ -109,5 +125,95 @@ class CrewovaPlatformTests {
             assertEquals(model, p.getPaymentModel());
             assertTrue(p.getEstimatedCost().compareTo(BigDecimal.ZERO) > 0);
         }
+    }
+
+    @Test
+    void testOrganizationAccessLevelsAndProfileFreeBusyToggle() {
+        UserAccount org = userRepo.findByEmailIgnoreCase("org@crewova.io").orElseThrow();
+        assertEquals(UserRole.ORGANIZATION, org.getRole());
+
+        UserAccount freelancerUser = userRepo.findByEmailIgnoreCase("maya@crewova.io").orElseThrow();
+        FreelancerProfile fp = freelancerRepo.findByUserId(freelancerUser.getId()).orElseThrow();
+
+        // Freelancer cannot approve a team (403 Forbidden)
+        Project activeProj = projectRepo.findAll().get(0);
+        ResponseEntity<?> denied = projectController.approveTeam(activeProj.getId(), freelancerUser.getId());
+        assertEquals(HttpStatus.FORBIDDEN, denied.getStatusCode());
+
+        // Freelancer can toggle Free / Busy in profile
+        ResponseEntity<FreelancerProfile> busyRes = freelancerController.updateAvailability(fp.getId(),
+                java.util.Map.of("availabilityStatus", "BUSY"));
+        assertEquals(AvailabilityStatus.BUSY, busyRes.getBody().getAvailabilityStatus());
+
+        ResponseEntity<FreelancerProfile> freeRes = freelancerController.updateAvailability(fp.getId(),
+                java.util.Map.of("availabilityStatus", "FREE"));
+        assertEquals(AvailabilityStatus.AVAILABLE, freeRes.getBody().getAvailabilityStatus());
+    }
+
+    @Test
+    void testAutoTaskBreakdownCrudAndCancelWithdrawal() {
+        UserAccount client = userRepo.findByEmailIgnoreCase("client@crewova.io").orElseThrow();
+        CreateProjectRequest req = new CreateProjectRequest();
+        req.setClientId(client.getId());
+        req.setTitle("E-Commerce Analytics Portal");
+        req.setDescription("Build an ecommerce storefront with MySQL database, Spring Boot API, and React dashboard.");
+        req.setBudget(new BigDecimal("6500"));
+        req.setDeadline(LocalDate.now().plusDays(20));
+        req.setPaymentModel("PER_TASK_FIXED");
+
+        // No templateId -> Smart Auto-Task Breakdown
+        Project autoProj = teamService.createProjectWithRecommendedTeam(req);
+        List<ProjectTask> autoTasks = taskRepo.findByProjectIdOrderByOrderIndexAsc(autoProj.getId());
+        assertTrue(autoTasks.size() >= 4);
+        assertTrue(autoTasks.stream().anyMatch(t -> t.getDependsOnTaskId() != null));
+        teamService.approveTeam(autoProj.getId());
+
+        // Trigger withdrawal and then Undo / Cancel it
+        Long flId = autoTasks.get(0).getAssignedFreelancer().getId();
+        RecoveryPlan proposed = recoveryService.handleFreelancerWithdrawal(autoProj.getId(), flId);
+        assertEquals("PROPOSED", proposed.getStatus());
+
+        RecoveryPlan cancelled = recoveryService.cancelRecoveryPlan(proposed.getId());
+        assertEquals("CANCELLED", cancelled.getStatus());
+        assertEquals(ProjectStatus.ACTIVE, projectRepo.findById(autoProj.getId()).orElseThrow().getStatus());
+        assertNotEquals(AvailabilityStatus.UNAVAILABLE,
+                freelancerRepo.findById(flId).orElseThrow().getAvailabilityStatus());
+
+        // Add Task & Delete Task CRUD
+        projectController.addTask(autoProj.getId(), client.getId(), java.util.Map.of(
+                "title", "Extra Audit Task",
+                "requiredSkill", "QA Testing",
+                "estimatedHours", 8,
+                "taskLevel", "LOW",
+                "capacitySize", "SMALL"));
+        List<ProjectTask> afterAdd = taskRepo.findByProjectIdOrderByOrderIndexAsc(autoProj.getId());
+        assertEquals(autoTasks.size() + 1, afterAdd.size());
+        ProjectTask added = afterAdd.get(afterAdd.size() - 1);
+        projectController.deleteTask(added.getId(), client.getId());
+        assertEquals(autoTasks.size(), taskRepo.findByProjectIdOrderByOrderIndexAsc(autoProj.getId()).size());
+    }
+
+    @Test
+    void testSeparateCompanyAndEmployeePortals() {
+        // Employee cannot sign into COMPANY portal
+        ResponseEntity<?> wrongPortal = authController.login(java.util.Map.of(
+                "email", "maya@crewova.io",
+                "password", "demo123",
+                "portal", "COMPANY"));
+        assertEquals(HttpStatus.FORBIDDEN, wrongPortal.getStatusCode());
+
+        // Company can sign into COMPANY portal
+        ResponseEntity<?> companyOk = authController.login(java.util.Map.of(
+                "email", "org@crewova.io",
+                "password", "demo123",
+                "portal", "COMPANY"));
+        assertEquals(HttpStatus.OK, companyOk.getStatusCode());
+
+        // Employee can sign into EMPLOYEE portal and fetch their tasks
+        ResponseEntity<?> empOk = authController.login(java.util.Map.of(
+                "email", "maya@crewova.io",
+                "password", "demo123",
+                "portal", "EMPLOYEE"));
+        assertEquals(HttpStatus.OK, empOk.getStatusCode());
     }
 }

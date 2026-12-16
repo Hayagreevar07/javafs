@@ -124,6 +124,12 @@ public class ProjectRecoveryService {
                         .filter(f -> f.hasSkill(task.getRequiredSkill()))
                         .max(Comparator.comparingDouble(f -> scoreReplacement(f, remainingHours, project.getRemainingBudget())))
                         .orElse(null);
+                // 3. Guaranteed fallback: if no exact skill match is free, pick highest-rated available member so task is never stuck unassigned
+                if (chosen == null) {
+                    chosen = externalPool.stream()
+                            .max(Comparator.comparingDouble(FreelancerProfile::getRating))
+                            .orElse(internalTeam.stream().max(Comparator.comparingDouble(FreelancerProfile::getRating)).orElse(null));
+                }
                 assignmentType = "EXTERNAL_REPLACEMENT";
                 externalCount++;
                 totalOnboardingDays += 3;
@@ -256,9 +262,12 @@ public class ProjectRecoveryService {
                 task.setAssignedFreelancer(target);
                 target.setAllocatedHours(target.getAllocatedHours() + item.getEstimatedHours());
                 freelancerRepository.save(target);
+                task.setStatus(TaskStatus.RECOVERED);
+            } else {
+                task.setAssignedFreelancer(null);
+                task.setStatus(TaskStatus.UNASSIGNED);
             }
             task.setEstimatedCost(item.getNewTaskCost());
-            task.setStatus(TaskStatus.RECOVERED);
             taskRepository.save(task);
         }
 
@@ -272,6 +281,41 @@ public class ProjectRecoveryService {
         projectRepository.save(project);
 
         plan.setStatus("APPROVED");
+        return recoveryPlanRepository.save(plan);
+    }
+
+    @Transactional
+    public RecoveryPlan cancelRecoveryPlan(Long planId) {
+        RecoveryPlan plan = recoveryPlanRepository.findById(planId)
+                .orElseThrow(() -> new IllegalArgumentException("Recovery plan not found: " + planId));
+        if (!"PROPOSED".equals(plan.getStatus())) {
+            throw new IllegalStateException("Only a PROPOSED recovery plan can be cancelled/rolled back.");
+        }
+
+        Project project = plan.getProject();
+        FreelancerProfile withdrawn = plan.getWithdrawnFreelancer();
+        List<ProjectTask> allTasks = taskRepository.findByProjectIdOrderByOrderIndexAsc(project.getId());
+
+        int restoredHours = 0;
+        for (ProjectTask t : allTasks) {
+            if (t.getStatus() == TaskStatus.AT_RISK && t.getAssignedFreelancer() != null
+                    && t.getAssignedFreelancer().getId().equals(withdrawn.getId())) {
+                t.setStatus(t.getProgressPercent() > 0 ? TaskStatus.IN_PROGRESS : TaskStatus.TODO);
+                taskRepository.save(t);
+                restoredHours += t.getEstimatedHours();
+            }
+        }
+
+        withdrawn.setAllocatedHours(withdrawn.getAllocatedHours() + restoredHours);
+        withdrawn.setAvailabilityStatus(withdrawn.getRemainingCapacityHours() <= 5
+                ? AvailabilityStatus.BUSY
+                : AvailabilityStatus.AVAILABLE);
+        freelancerRepository.save(withdrawn);
+
+        project.setStatus(ProjectStatus.ACTIVE);
+        projectRepository.save(project);
+
+        plan.setStatus("CANCELLED");
         return recoveryPlanRepository.save(plan);
     }
 }

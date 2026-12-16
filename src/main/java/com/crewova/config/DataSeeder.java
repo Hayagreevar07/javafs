@@ -35,27 +35,48 @@ public class DataSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        if (userRepo.count() > 0) return;
+        // Idempotently ensure core accounts & a large pool of backup employees exist even on existing MySQL DBs
+        UserAccount client1 = ensureUser("Aarav Mehta (FinTech Client)", "client@crewova.io", "demo123", UserRole.CLIENT);
+        ensureUser("Apex Tech Organization", "org@crewova.io", "demo123", UserRole.ORGANIZATION);
+        ensureUser("Elena Vance (Retail Client)", "elena@crewova.io", "demo123", UserRole.CLIENT);
 
-        // Clients
-        UserAccount client1 = userRepo.save(new UserAccount("Aarav Mehta (FinTech Client)", "client@crewova.io", "demo123", UserRole.CLIENT));
-        userRepo.save(new UserAccount("Elena Vance (Retail Client)", "elena@crewova.io", "demo123", UserRole.CLIENT));
-
-        // Freelancers (Mix of Expert, Intermediate, and Beginner with Hourly, Monthly & Project rates)
-        createFreelancer("Maya Lin", "maya@crewova.io", "Senior UI/UX & Frontend Architect",
+        // Large pool of 16 Freelancers across all skills & tiers so recovery always finds a match
+        ensureFreelancer("Maya Lin", "maya@crewova.io", "Senior UI/UX & Frontend Architect",
                 ExperienceLevel.EXPERT, 6, 55, 6200, 2200, PaymentModel.PER_MONTH, 35, 4.9, 28, Set.of("UI/UX Design", "React", "HTML/CSS"));
-        createFreelancer("Rohan Verma", "rohan@crewova.io", "Spring Boot & MySQL Backend Engineer",
+        ensureFreelancer("Rohan Verma", "rohan@crewova.io", "Spring Boot & MySQL Backend Engineer",
                 ExperienceLevel.EXPERT, 5, 60, 6800, 2500, PaymentModel.PER_TASK_FIXED, 40, 4.8, 22, Set.of("Java", "Spring Boot", "MySQL", "REST API"));
-        createFreelancer("Sofia Patel", "sofia@crewova.io", "Full-Stack Java & React Developer",
+        ensureFreelancer("Sofia Patel", "sofia@crewova.io", "Full-Stack Java & React Developer",
                 ExperienceLevel.INTERMEDIATE, 3, 42, 4600, 1750, PaymentModel.PER_PROJECT_DEADLINE, 35, 4.7, 14, Set.of("Java", "Spring Boot", "React", "MySQL"));
-        createFreelancer("Liam O'Connor", "liam@crewova.io", "Junior Frontend & QA Specialist",
+        ensureFreelancer("Liam O'Connor", "liam@crewova.io", "Junior Frontend & QA Specialist",
                 ExperienceLevel.BEGINNER, 1, 22, 2400, 900, PaymentModel.PER_TASK_FIXED, 30, 4.6, 3, Set.of("HTML/CSS", "QA Testing", "React"));
-        createFreelancer("Nadia Kim", "nadia@crewova.io", "Junior Data & Python Analyst",
+        ensureFreelancer("Nadia Kim", "nadia@crewova.io", "Junior Data & Python Analyst",
                 ExperienceLevel.BEGINNER, 1, 24, 2600, 950, PaymentModel.HOURLY, 30, 4.5, 2, Set.of("Python", "MySQL", "QA Testing"));
-        createFreelancer("Carlos Mendez", "carlos@crewova.io", "Cloud DevOps & API Integrator",
+        ensureFreelancer("Carlos Mendez", "carlos@crewova.io", "Cloud DevOps & API Integrator",
                 ExperienceLevel.INTERMEDIATE, 4, 48, 5200, 1900, PaymentModel.PER_MONTH, 30, 4.8, 16, Set.of("DevOps", "Spring Boot", "REST API"));
-        createFreelancer("Zara Ahmed", "zara@crewova.io", "Product Designer & Prototyping Lead",
+        ensureFreelancer("Zara Ahmed", "zara@crewova.io", "Product Designer & Prototyping Lead",
                 ExperienceLevel.INTERMEDIATE, 3, 40, 4300, 1600, PaymentModel.PER_PROJECT_DEADLINE, 25, 4.7, 11, Set.of("UI/UX Design", "HTML/CSS"));
+
+        // Additional backup employees for guaranteed recovery across every skill
+        ensureFreelancer("Ethan Brooks", "ethan@crewova.io", "Senior Spring Boot & Microservices Engineer",
+                ExperienceLevel.EXPERT, 6, 58, 6400, 2300, PaymentModel.PER_TASK_FIXED, 40, 4.9, 19, Set.of("Java", "Spring Boot", "REST API", "MySQL"));
+        ensureFreelancer("Priya Nair", "priya@crewova.io", "React & TypeScript Frontend Engineer",
+                ExperienceLevel.INTERMEDIATE, 3, 44, 4800, 1800, PaymentModel.PER_MONTH, 35, 4.8, 12, Set.of("React", "HTML/CSS", "UI/UX Design"));
+        ensureFreelancer("Lucas Silva", "lucas@crewova.io", "MySQL DBA & Backend Developer",
+                ExperienceLevel.INTERMEDIATE, 4, 46, 5000, 1850, PaymentModel.PER_TASK_FIXED, 35, 4.7, 15, Set.of("MySQL", "Java", "Spring Boot"));
+        ensureFreelancer("Chloe Bennett", "chloe@crewova.io", "UI/UX Researcher & Visual Designer",
+                ExperienceLevel.EXPERT, 5, 52, 5700, 2100, PaymentModel.PER_PROJECT_DEADLINE, 30, 4.9, 21, Set.of("UI/UX Design", "React", "HTML/CSS"));
+        ensureFreelancer("Arjun Rao", "arjun@crewova.io", "QA Automation & Release Engineer",
+                ExperienceLevel.INTERMEDIATE, 3, 34, 3800, 1400, PaymentModel.PER_TASK_FIXED, 35, 4.7, 10, Set.of("QA Testing", "Java", "REST API"));
+        ensureFreelancer("Hannah Park", "hannah@crewova.io", "Junior React & QA Associate",
+                ExperienceLevel.BEGINNER, 1, 23, 2500, 920, PaymentModel.HOURLY, 30, 4.6, 4, Set.of("React", "HTML/CSS", "QA Testing"));
+        ensureFreelancer("Omar Hassan", "omar@crewova.io", "DevOps, Docker & Python Engineer",
+                ExperienceLevel.EXPERT, 5, 56, 6100, 2250, PaymentModel.PER_MONTH, 35, 4.8, 17, Set.of("DevOps", "Python", "MySQL", "REST API"));
+        ensureFreelancer("Elena Rostova", "rostova@crewova.io", "Junior Backend & SQL Developer",
+                ExperienceLevel.BEGINNER, 1, 25, 2700, 1000, PaymentModel.PER_TASK_FIXED, 30, 4.5, 3, Set.of("Java", "Spring Boot", "MySQL"));
+        ensureFreelancer("Daniel Cho", "daniel@crewova.io", "Full-Stack Python & React Engineer",
+                ExperienceLevel.INTERMEDIATE, 4, 45, 4900, 1800, PaymentModel.PER_PROJECT_DEADLINE, 35, 4.8, 13, Set.of("Python", "React", "MySQL", "UI/UX Design"));
+
+        if (templateRepo.count() > 0) return;
 
         // Predefined Project Templates with Task Dependencies
         ProjectTemplate saasTemplate = createTemplate(
@@ -127,10 +148,16 @@ public class DataSeeder implements CommandLineRunner {
         }
     }
 
-    private FreelancerProfile createFreelancer(String name, String email, String headline,
-                                             ExperienceLevel level, int years, double hourlyRate,
-                                             double monthlyRate, double projectRate, PaymentModel preferredModel,
-                                             int capacity, double rating, int completed, Set<String> skills) {
+    private UserAccount ensureUser(String name, String email, String pass, UserRole role) {
+        return userRepo.findByEmailIgnoreCase(email)
+                .orElseGet(() -> userRepo.save(new UserAccount(name, email, pass, role)));
+    }
+
+    private void ensureFreelancer(String name, String email, String headline,
+                                  ExperienceLevel level, int years, double hourlyRate,
+                                  double monthlyRate, double projectRate, PaymentModel preferredModel,
+                                  int capacity, double rating, int completed, Set<String> skills) {
+        if (userRepo.findByEmailIgnoreCase(email).isPresent()) return;
         UserAccount u = userRepo.save(new UserAccount(name, email, "demo123", UserRole.FREELANCER));
         FreelancerProfile fp = new FreelancerProfile();
         fp.setUser(u);
@@ -146,7 +173,7 @@ public class DataSeeder implements CommandLineRunner {
         fp.setRating(rating);
         fp.setCompletedTasksCount(completed);
         fp.setSkills(skills);
-        return freelancerRepo.save(fp);
+        freelancerRepo.save(fp);
     }
 
     private ProjectTemplate createTemplate(String name, String category, String desc, int days, List<TemplateTask> tasks) {

@@ -17,13 +17,16 @@
     </div>
     <nav class="nav-tabs">
         <button class="nav-btn active" data-view="projects">Projects &amp; Workspace</button>
-        <button class="nav-btn" data-view="create">Post Project</button>
+        <button class="nav-btn" data-view="create" id="navPostProjectBtn">Post Project</button>
         <button class="nav-btn" data-view="talent">Talent Pool</button>
         <button class="nav-btn" data-view="analytics">Recovery Evaluation</button>
+        <button class="nav-btn" data-view="profile">My Profile</button>
     </nav>
     <div class="user-bar">
+        <span id="activeRoleBadge" class="badge badge-primary">CLIENT</span>
         <select id="quickUserSelect" title="Switch active demo account"></select>
-        <button class="btn btn-outline btn-sm" id="openAuthModalBtn">Register / Login</button>
+        <button class="btn btn-outline btn-sm" id="openCompanyLoginBtn">Company Login</button>
+        <button class="btn btn-primary btn-sm" id="openEmployeeLoginBtn">Employee Login</button>
     </div>
 </header>
 
@@ -62,9 +65,9 @@
                     <textarea id="projDesc" rows="3" required placeholder="Describe project goals, deliverables, and collaboration expectations..."></textarea>
                 </div>
                 <div class="form-group">
-                    <label>Project Template</label>
+                    <label>Project Template / Auto-Breakdown</label>
                     <select id="projTemplate">
-                        <option value="">-- Custom Skills (No Template) --</option>
+                        <option value="">-- Smart Auto-Breakdown (AI/Rule Task Split) --</option>
                     </select>
                 </div>
                 <div class="form-group">
@@ -131,20 +134,29 @@
             <div id="recoveryHistoryList"></div>
         </div>
     </section>
+
+    <!-- VIEW 5: My Profile & Access Level -->
+    <section id="view-profile" class="view">
+        <div id="profileContainer" class="card form-card"></div>
+    </section>
 </main>
 
 <!-- Auth / Register Modal -->
 <div id="authModal" class="modal hidden">
     <div class="modal-content">
         <div class="modal-header">
-            <h3>Register / Login Account</h3>
+            <h3 id="authModalTitle">Portal Sign In</h3>
             <button class="close-btn" id="closeAuthModalBtn">&times;</button>
         </div>
         <div class="modal-tabs">
-            <button class="tab-pill active" data-auth-tab="register">Register</button>
-            <button class="tab-pill" data-auth-tab="login">Login</button>
+            <button class="tab-pill active" data-portal="COMPANY">Company Portal</button>
+            <button class="tab-pill" data-portal="EMPLOYEE">Employee Portal</button>
         </div>
-        <form id="registerForm" class="form-grid">
+        <div class="modal-tabs">
+            <button class="tab-pill active" data-auth-tab="login">Sign In</button>
+            <button class="tab-pill" data-auth-tab="register">Create Account</button>
+        </div>
+        <form id="registerForm" class="form-grid hidden">
             <div class="form-group full">
                 <label>Full Name</label>
                 <input type="text" id="regName" required placeholder="Alex Rivera">
@@ -160,8 +172,9 @@
             <div class="form-group">
                 <label>Role</label>
                 <select id="regRole">
-                    <option value="FREELANCER">Freelancer</option>
+                    <option value="FREELANCER">Freelancer / Project Member</option>
                     <option value="CLIENT">Client</option>
+                    <option value="ORGANIZATION">Organization</option>
                 </select>
             </div>
             <div id="freelancerRegFields" class="form-grid full">
@@ -211,17 +224,18 @@
                 <button type="submit" class="btn btn-primary full-width">Create Account</button>
             </div>
         </form>
-        <form id="loginForm" class="form-grid hidden">
+        <form id="loginForm" class="form-grid">
             <div class="form-group full">
                 <label>Email</label>
-                <input type="email" id="loginEmail" required placeholder="client@crewova.io">
+                <input type="email" id="loginEmail" required placeholder="org@crewova.io">
             </div>
             <div class="form-group full">
                 <label>Password</label>
                 <input type="password" id="loginPass" required value="demo123">
             </div>
-            <div class="form-group full">
-                <button type="submit" class="btn btn-primary full-width">Sign In</button>
+            <div class="form-group full actions-row">
+                <button type="submit" class="btn btn-primary" style="flex:1;">Sign In</button>
+                <button type="button" class="btn btn-outline btn-sm" id="fillDemoCredsBtn">Use Demo Account</button>
             </div>
         </form>
     </div>

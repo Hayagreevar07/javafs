@@ -84,11 +84,18 @@ public class AuthController {
     public ResponseEntity<?> login(@RequestBody Map<String, String> body) {
         String email = body.get("email");
         String password = body.get("password");
+        String portal = body.get("portal"); // optional: COMPANY or EMPLOYEE
         Optional<UserAccount> opt = userRepository.findByEmailIgnoreCase(email);
         if (opt.isEmpty() || !opt.get().getPassword().equals(password)) {
             return ResponseEntity.status(401).body(Map.of("error", "Invalid email or password"));
         }
         UserAccount u = opt.get();
+        if ("COMPANY".equalsIgnoreCase(portal) && u.getRole() == UserRole.FREELANCER) {
+            return ResponseEntity.status(403).body(Map.of("error", "This is an Employee account. Please use the Employee Login portal."));
+        }
+        if ("EMPLOYEE".equalsIgnoreCase(portal) && u.getRole() != UserRole.FREELANCER) {
+            return ResponseEntity.status(403).body(Map.of("error", "This is a Company/Client account. Please use the Company Login portal."));
+        }
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("id", u.getId());
         res.put("name", u.getName());

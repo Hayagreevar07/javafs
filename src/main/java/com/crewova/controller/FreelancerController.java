@@ -26,6 +26,23 @@ public class FreelancerController {
         return freelancerRepository.findAll();
     }
 
+    @GetMapping("/by-user/{userId}")
+    public ResponseEntity<FreelancerProfile> getByUserId(@PathVariable Long userId) {
+        return freelancerRepository.findByUserId(userId)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    @PutMapping("/{id}/availability")
+    public ResponseEntity<FreelancerProfile> updateAvailability(@PathVariable Long id, @RequestBody Map<String, String> body) {
+        return freelancerRepository.findById(id).map(fp -> {
+            String raw = body.getOrDefault("availabilityStatus", "AVAILABLE").toUpperCase();
+            if ("FREE".equals(raw)) raw = "AVAILABLE";
+            fp.setAvailabilityStatus(AvailabilityStatus.valueOf(raw));
+            return ResponseEntity.ok(freelancerRepository.save(fp));
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
     @PutMapping("/{id}")
     public ResponseEntity<FreelancerProfile> updateProfile(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         return freelancerRepository.findById(id).map(fp -> {

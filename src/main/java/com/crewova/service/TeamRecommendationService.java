@@ -94,31 +94,115 @@ public class TeamRecommendationService {
                 }
             }
         } else {
-            List<String> skills = (req.getRequiredSkills() != null && !req.getRequiredSkills().isEmpty())
-                    ? req.getRequiredSkills()
-                    : List.of("Java", "Frontend");
-            int idx = 1;
-            Long prevId = null;
-            for (String skill : skills) {
+            // Smart Auto-Task Breakdown: infer skills from title/description + explicit skills and decompose into phased DAG tasks
+            LinkedHashSet<String> inferredSkills = inferSkills(project.getTitle(), project.getDescription(), req.getRequiredSkills());
+            project.getRequiredSkills().addAll(inferredSkills);
+
+            long days = Math.max(7, java.time.temporal.ChronoUnit.DAYS.between(LocalDate.now(), project.getDeadline()));
+            double paceScale = days <= 12 ? 0.75 : 1.0;
+
+            List<AutoTaskSpec> specs = buildSmartTaskSpecs(project.getTitle(), inferredSkills, paceScale);
+            Map<Integer, ProjectTask> byOrder = new HashMap<>();
+            for (AutoTaskSpec spec : specs) {
                 ProjectTask pt = new ProjectTask();
                 pt.setProject(project);
-                pt.setTitle(skill + " Module Implementation");
-                pt.setDescription("Deliver core " + skill + " functionality for " + project.getTitle());
-                pt.setRequiredSkill(skill);
-                pt.setEstimatedHours(20);
-                pt.setTaskLevel(idx == 1 ? TaskLevel.HIGH : TaskLevel.MEDIUM);
-                pt.setCapacitySize(TaskCapacitySize.MEDIUM);
-                pt.setBeginnerFriendly(idx == skills.size());
-                pt.setOrderIndex(idx++);
-                pt.setDependsOnTaskId(prevId);
+                pt.setTitle(spec.title);
+                pt.setDescription(spec.description);
+                pt.setRequiredSkill(spec.skill);
+                pt.setEstimatedHours(spec.hours);
+                pt.setTaskLevel(spec.level);
+                pt.setCapacitySize(spec.size);
+                pt.setBeginnerFriendly(spec.beginnerFriendly);
+                pt.setOrderIndex(spec.orderIndex);
                 pt.setStatus(TaskStatus.UNASSIGNED);
                 pt = taskRepository.save(pt);
-                prevId = pt.getId();
+                byOrder.put(spec.orderIndex, pt);
                 tasks.add(pt);
+            }
+            for (AutoTaskSpec spec : specs) {
+                if (spec.dependsOnOrder != null && byOrder.containsKey(spec.dependsOnOrder)) {
+                    ProjectTask pt = byOrder.get(spec.orderIndex);
+                    pt.setDependsOnTaskId(byOrder.get(spec.dependsOnOrder).getId());
+                    taskRepository.save(pt);
+                }
             }
         }
         return tasks;
     }
+
+    private LinkedHashSet<String> inferSkills(String title, String desc, List<String> explicit) {
+        LinkedHashSet<String> skills = new LinkedHashSet<>();
+        if (explicit != null) {
+            explicit.stream().map(String::trim).filter(s -> !s.isEmpty()).forEach(skills::add);
+        }
+        String text = ((title != null ? title : "") + " " + (desc != null ? desc : "")).toLowerCase();
+        if (text.matches(".*(ui|ux|design|figma|wireframe|portal|dashboard|web|site|app).*")) skills.add("UI/UX Design");
+        if (text.matches(".*(data|sql|mysql|database|inventory|store|ecommerce|tracker|analytics).*")) skills.add("MySQL");
+        if (text.matches(".*(api|backend|spring|java|service|server|auth|payment|checkout).*")) skills.add("Spring Boot");
+        if (text.matches(".*(frontend|react|html|css|js|dashboard|portal|storefront|web).*")) skills.add("React");
+        if (text.matches(".*(python|ml|ai|etl|report|analytics).*")) skills.add("Python");
+        if (text.matches(".*(cloud|devops|deploy|docker|ci).*")) skills.add("DevOps");
+        if (skills.isEmpty()) {
+            skills.addAll(List.of("UI/UX Design", "MySQL", "Spring Boot", "React"));
+        }
+        skills.add("QA Testing");
+        return skills;
+    }
+
+    private List<AutoTaskSpec> buildSmartTaskSpecs(String projectTitle, Set<String> skills, double paceScale) {
+        List<AutoTaskSpec> specs = new ArrayList<>();
+        int order = 1;
+        Integer designOrder = null;
+        Integer dbOrder = null;
+        Integer backendOrder = null;
+
+        if (skills.contains("UI/UX Design")) {
+            designOrder = order++;
+            specs.add(new AutoTaskSpec(designOrder, "UI/UX Wireframes & Component Design",
+                    "Design user flows and responsive layouts for " + projectTitle,
+                    "UI/UX Design", (int) Math.round(14 * paceScale), TaskLevel.MEDIUM, TaskCapacitySize.MEDIUM, false, null));
+        }
+        if (skills.contains("MySQL")) {
+            dbOrder = order++;
+            specs.add(new AutoTaskSpec(dbOrder, "Database Schema & Persistence Layer",
+                    "Design normalized tables, constraints, and indexes for " + projectTitle,
+                    "MySQL", (int) Math.round(12 * paceScale), TaskLevel.HIGH, TaskCapacitySize.SMALL, false, null));
+        }
+        if (skills.contains("Spring Boot") || skills.contains("Java") || skills.contains("REST API")) {
+            String sk = skills.contains("Spring Boot") ? "Spring Boot" : (skills.contains("Java") ? "Java" : "REST API");
+            backendOrder = order++;
+            specs.add(new AutoTaskSpec(backendOrder, "Core Backend Services & REST API",
+                    "Implement business logic, validation, and endpoints for " + projectTitle,
+                    sk, (int) Math.round(24 * paceScale), TaskLevel.CRITICAL, TaskCapacitySize.LARGE, false, dbOrder));
+        }
+        if (skills.contains("React") || skills.contains("HTML/CSS")) {
+            String sk = skills.contains("React") ? "React" : "HTML/CSS";
+            int o = order++;
+            specs.add(new AutoTaskSpec(o, "Interactive Frontend & API Integration",
+                    "Build responsive client views and connect to backend APIs for " + projectTitle,
+                    sk, (int) Math.round(20 * paceScale), TaskLevel.HIGH, TaskCapacitySize.LARGE, false, designOrder));
+        }
+        Set<String> covered = Set.of("UI/UX Design", "MySQL", "Spring Boot", "Java", "REST API", "React", "HTML/CSS", "QA Testing");
+        for (String extra : skills) {
+            if (!covered.contains(extra)) {
+                int o = order++;
+                specs.add(new AutoTaskSpec(o, extra + " Module & Integration",
+                        "Deliver " + extra + " capabilities for " + projectTitle,
+                        extra, (int) Math.round(16 * paceScale), TaskLevel.MEDIUM, TaskCapacitySize.MEDIUM, false, backendOrder));
+            }
+        }
+        if (skills.contains("QA Testing")) {
+            int o = order++;
+            specs.add(new AutoTaskSpec(o, "End-to-End QA & Acceptance Testing",
+                    "Execute test plan, verify edge cases, and validate deliverables for " + projectTitle,
+                    "QA Testing", (int) Math.round(12 * paceScale), TaskLevel.LOW, TaskCapacitySize.SMALL, true, backendOrder));
+        }
+        return specs;
+    }
+
+    private record AutoTaskSpec(int orderIndex, String title, String description, String skill,
+                                int hours, TaskLevel level, TaskCapacitySize size,
+                                boolean beginnerFriendly, Integer dependsOnOrder) {}
 
     public void recommendTeamForTasks(Project project, List<ProjectTask> tasks) {
         List<FreelancerProfile> candidates = freelancerRepository.findByAvailabilityStatusNot(AvailabilityStatus.UNAVAILABLE);
@@ -136,7 +220,9 @@ public class TeamRecommendationService {
             FreelancerProfile best = candidates.stream()
                     .filter(f -> f.hasSkill(task.getRequiredSkill()))
                     .max(Comparator.comparingDouble(f -> scoreCandidate(project, f, task, taskBudgetShare, tentativeLoad.getOrDefault(f.getId(), 0), totalCapacityWeight)))
-                    .orElse(null);
+                    .orElseGet(() -> candidates.stream()
+                            .max(Comparator.comparingDouble(FreelancerProfile::getRating))
+                            .orElse(null));
 
             if (best != null) {
                 task.setAssignedFreelancer(best);
