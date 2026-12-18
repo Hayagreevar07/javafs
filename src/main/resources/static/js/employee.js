@@ -233,7 +233,8 @@ async function loadProjectDetail(id) {
                         </div>
                         <div class="actions-row">
                             ${isMine && t.memberApprovalStatus === 'PENDING_MEMBER' ? `<button class="btn btn-success btn-sm" onclick="acceptMyTask(${t.id})">Accept</button>` : ''}
-                            ${isMine && t.status !== 'APPROVED' ? `<button class="btn btn-outline btn-sm" onclick="openUpdateModal(${t.id}, '${escapeHtml(t.title)}', ${t.progressPercent})">Update</button>` : ''}
+                            ${isMine && t.status !== 'APPROVED' && t.status !== 'AT_RISK' ? `<button class="btn btn-outline btn-sm" onclick="openUpdateModal(${t.id}, '${escapeHtml(t.title)}', ${t.progressPercent})">Update</button>` : ''}
+                            ${isMine && t.status !== 'APPROVED' && t.status !== 'AT_RISK' && project.status !== 'COMPLETED' ? `<button class="btn btn-danger btn-sm" onclick="withdrawFromProject(${project.id})">Withdraw</button>` : ''}
                         </div>
                     </div>
                     <details class="expand-box">
