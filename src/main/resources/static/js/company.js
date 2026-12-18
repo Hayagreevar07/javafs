@@ -156,7 +156,7 @@ async function loadProjectDetail(id) {
     ]);
     const taskById = Object.fromEntries(tasks.map(t => [t.id, t]));
     const activeTeam = [...new Map(tasks.filter(t => t.assignedFreelancer).map(t => [t.assignedFreelancer.id, t.assignedFreelancer])).values()];
-    const proposedPlan = recoveryPlans.find(rp => rp.status === 'PROPOSED');
+    const proposedPlans = recoveryPlans.filter(rp => rp.status === 'PROPOSED');
 
     document.getElementById('projectDetailPanel').innerHTML = `
         <div class="panel-header">
@@ -175,14 +175,14 @@ async function loadProjectDetail(id) {
             <div class="stat-box"><div class="label">SPOF Risks</div><div class="value">${spofTaskCount} task(s)</div></div>
             <div class="stat-box"><div class="label">Accepted Members</div><div class="value">${tasks.filter(t => t.memberApprovalStatus === 'ACCEPTED').length}/${tasks.length}</div></div>
         </div>
-        ${proposedPlan ? renderRecoveryPlanCard(proposedPlan) : ''}
+        ${proposedPlans.map(p => renderRecoveryPlanCard(p)).join('')}
         ${renderApplicationsSection(applications, tasks)}
         <div class="panel-header" style="margin-top:1rem; margin-bottom:0.4rem;">
             <div class="actions-row">
                 <h3>Tasks (${tasks.length})</h3>
                 <button class="btn btn-primary btn-sm" onclick="openAddTaskModal(${project.id})">+ Add Task</button>
             </div>
-            ${project.status === 'ACTIVE' && activeTeam.length ? `
+            ${(project.status === 'ACTIVE' || project.status === 'RECOMMENDED' || project.status === 'RECOVERY_NEEDED') && activeTeam.length ? `
                 <div class="actions-row">
                     <select id="withdrawSelect" style="font-size:0.78rem;">${activeTeam.map(m => `<option value="${m.id}">${escapeHtml(m.user.name)}</option>`).join('')}</select>
                     <button class="btn btn-outline btn-sm" onclick="simulateWithdrawal(${project.id})">Member Withdrawal</button>

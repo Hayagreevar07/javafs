@@ -139,7 +139,7 @@ async function loadMyTasks() {
                         <button class="btn btn-success btn-sm" onclick="acceptMyTask(${t.id})">Accept Task</button>
                         <button class="btn btn-danger btn-sm" onclick="declineMyTask(${t.id})">Decline</button>
                     ` : (t.status !== 'APPROVED' && t.status !== 'AT_RISK' ? `<button class="btn btn-primary btn-sm" onclick="openUpdateModal(${t.id}, '${escapeHtml(t.title)}', ${t.progressPercent})">Update Progress</button>` : '')}
-                    ${it.projectStatus === 'ACTIVE' && t.status !== 'APPROVED' && t.status !== 'AT_RISK' ? `<button class="btn btn-danger btn-sm" onclick="withdrawFromProject(${it.projectId})">Withdraw</button>` : ''}
+                    ${t.status !== 'APPROVED' && t.status !== 'AT_RISK' && it.projectStatus !== 'COMPLETED' ? `<button class="btn btn-danger btn-sm" onclick="withdrawFromProject(${it.projectId})">Withdraw</button>` : ''}
                     <button class="btn btn-outline btn-sm" onclick="openProjectView(${it.projectId})">Open Project &amp; Chat</button>
                 </div>
             </div>
@@ -197,7 +197,7 @@ window.selectProject = async (id) => {
 async function loadProjectDetail(id) {
     const { project, tasks } = await api(`/api/projects/${id}`);
     const taskById = Object.fromEntries(tasks.map(t => [t.id, t]));
-    const hasMyUnfinished = project.status === 'ACTIVE' && tasks.some(t =>
+    const hasMyUnfinished = project.status !== 'COMPLETED' && tasks.some(t =>
         t.assignedFreelancer?.id === state.user?.freelancerProfileId && t.status !== 'APPROVED' && t.status !== 'AT_RISK');
     document.getElementById('projectDetailPanel').innerHTML = `
         <div class="panel-header">
