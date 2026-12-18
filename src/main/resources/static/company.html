@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crewova — Company Portal</title>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">
+        <div class="brand-icon">C</div>
+        <div>
+            <h1>Crewova <span class="badge badge-purple" style="margin-left:0.35rem;">Company Portal</span></h1>
+            <span class="subtitle">Project Governance, Team Formation &amp; Recovery</span>
+        </div>
+    </div>
+    <nav class="nav-tabs hidden" id="companyNav">
+        <button class="nav-btn active" data-view="projects">Projects</button>
+        <button class="nav-btn" data-view="create">Post Project</button>
+        <button class="nav-btn" data-view="talent">Talent Pool</button>
+        <button class="nav-btn" data-view="analytics">Evaluation</button>
+    </nav>
+    <div class="user-bar">
+        <span id="companyUserBadge" class="muted">Not signed in</span>
+        <button class="btn btn-outline btn-sm hidden" id="companyLogoutBtn">Sign Out</button>
+        <a href="/" class="btn btn-outline btn-sm" style="text-decoration:none;">Switch Portal</a>
+    </div>
+</header>
+
+<main class="container">
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- Dedicated Company Login / Register Gate -->
+    <section id="companyAuthGate" class="card login-gate">
+        <h2>Company / Organization Sign In</h2>
+        <p class="muted" style="margin-top:0.25rem;">Access your company workspace, approve teams, and manage project recovery.</p>
+        <div class="modal-tabs" style="margin-top:0.85rem;">
+            <button class="tab-pill active" data-auth-tab="login">Sign In</button>
+            <button class="tab-pill" data-auth-tab="register">Register Company</button>
+        </div>
+        <form id="companyLoginForm" class="form-grid">
+            <div class="form-group full"><label>Email</label><input type="email" id="cLoginEmail" required placeholder="org@crewova.io"></div>
+            <div class="form-group full"><label>Password</label><input type="password" id="cLoginPass" required value="demo123"></div>
+            <div class="form-group full actions-row">
+                <button type="submit" class="btn btn-primary" style="flex:1;">Sign In to Company Portal</button>
+                <button type="button" class="btn btn-outline btn-sm" id="cDemoBtn">Demo Org</button>
+            </div>
+        </form>
+        <form id="companyRegisterForm" class="form-grid hidden">
+            <div class="form-group full"><label>Company / Client Name</label><input type="text" id="cRegName" required placeholder="Acme Corp"></div>
+            <div class="form-group full"><label>Email</label><input type="email" id="cRegEmail" required placeholder="admin@acme.com"></div>
+            <div class="form-group"><label>Password</label><input type="password" id="cRegPass" required value="demo123"></div>
+            <div class="form-group">
+                <label>Account Type</label>
+                <select id="cRegRole"><option value="ORGANIZATION">Organization</option><option value="CLIENT">Client</option></select>
+            </div>
+            <div class="form-group full"><button type="submit" class="btn btn-primary full-width">Create Company Account</button></div>
+        </form>
+    </section>
+
+    <!-- Authenticated Company Workspace -->
+    <div id="companyApp" class="hidden">
+        <section id="view-projects" class="view active">
+            <div class="split-layout">
+                <aside class="sidebar-panel">
+                    <div class="panel-header">
+                        <h3>Projects</h3>
+                        <button class="btn btn-primary btn-sm" id="newProjBtn">+ New</button>
+                    </div>
+                    <div id="projectList" class="project-list"></div>
+                </aside>
+                <div class="detail-panel" id="projectDetailPanel">
+                    <div class="empty-state">Select a project to manage tasks, member approvals, recovery, and team chat.</div>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-create" class="view">
+            <div class="card form-card">
+                <h2>Post Project &amp; Generate Smart Team</h2>
+                <p class="muted">Select a template or let Crewova auto-break your project into phased tasks.</p>
+                <form id="createProjectForm" class="form-grid">
+                    <div class="form-group full"><label>Project Title</label><input type="text" id="projTitle" required placeholder="e.g., Inventory SaaS"></div>
+                    <div class="form-group full"><label>Description</label><textarea id="projDesc" rows="3" required></textarea></div>
+                    <div class="form-group"><label>Template / Auto-Breakdown</label><select id="projTemplate"></select></div>
+                    <div class="form-group"><label>Budget (USD)</label><input type="number" id="projBudget" min="500" step="100" value="4800" required></div>
+                    <div class="form-group"><label>Deadline</label><input type="date" id="projDeadline" required></div>
+                    <div class="form-group">
+                        <label>Payment Model</label>
+                        <select id="projPaymentModel">
+                            <option value="PER_TASK_FIXED">Per-Task Fixed (Level &amp; Size)</option>
+                            <option value="PER_MONTH">Per-Month (Prorated)</option>
+                            <option value="PER_PROJECT_DEADLINE">Per-Project Deadline</option>
+                            <option value="HOURLY">Hourly</option>
+                        </select>
+                    </div>
+                    <div class="form-group full" id="customSkillsGroup">
+                        <label>Select Only the Parts Needed (or add custom skills)</label>
+                        <div class="meta-pills" style="margin-bottom:0.45rem;">
+                            <label class="chip"><input type="checkbox" class="scope-chk" value="UI/UX Design"> UI/UX Design</label>
+                            <label class="chip"><input type="checkbox" class="scope-chk" value="MySQL"> Database (MySQL)</label>
+                            <label class="chip"><input type="checkbox" class="scope-chk" value="Spring Boot"> Backend (Spring Boot)</label>
+                            <label class="chip"><input type="checkbox" class="scope-chk" value="React"> Frontend (React)</label>
+                            <label class="chip"><input type="checkbox" class="scope-chk" value="QA Testing"> QA Testing</label>
+                            <label class="chip"><input type="checkbox" class="scope-chk" value="Python"> Python / Data</label>
+                            <label class="chip"><input type="checkbox" class="scope-chk" value="DevOps"> DevOps / Cloud</label>
+                        </div>
+                        <input type="text" id="projSkills" placeholder="Optional extra skills (comma-separated)">
+                    </div>
+                    <div class="form-group full" id="templatePreviewBox"></div>
+                    <div class="form-group full"><button type="submit" class="btn btn-primary">Generate Team &amp; Tasks</button></div>
+                </form>
+            </div>
+        </section>
+
+        <section id="view-talent" class="view">
+            <div class="panel-header">
+                <div><h2>Talent Pool (51+ Members)</h2></div>
+                <div class="actions-row">
+                    <input type="text" id="talentSearch" placeholder="Filter by skill or name...">
+                    <select id="talentLevelFilter">
+                        <option value="">All Levels</option><option value="EXPERT">Expert</option><option value="INTERMEDIATE">Intermediate</option><option value="BEGINNER">Beginner</option>
+                    </select>
+                </div>
+            </div>
+            <div id="talentGrid" class="talent-grid"></div>
+        </section>
+
+        <section id="view-analytics" class="view">
+            <div class="panel-header">
+                <h2>Recovery &amp; Evaluation Metrics</h2>
+                <button class="btn btn-outline btn-sm" id="refreshAnalyticsBtn">Refresh</button>
+            </div>
+            <div id="analyticsKpis" class="kpi-grid"></div>
+            <div class="card" style="margin-top:1rem;"><h3>Recovery History</h3><div id="recoveryHistoryList"></div></div>
+        </section>
+    </div>
+</main>
+
+<div id="taskModal" class="modal hidden">
+    <div class="modal-content">
+        <div class="modal-header"><h3 id="taskModalTitle">Modal</h3><button class="close-btn" id="closeTaskModalBtn">&times;</button></div>
+        <div id="taskModalBody"></div>
+    </div>
+</div>
+
+<script src="/js/company.js"></script>
+</body>
+</html>

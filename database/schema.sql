@@ -72,6 +72,7 @@ CREATE TABLE IF NOT EXISTS projects (
     estimated_completion_date DATE,
     payment_model VARCHAR(32) NOT NULL DEFAULT 'HOURLY',
     status VARCHAR(32) NOT NULL,
+    member_approval_status VARCHAR(32) NOT NULL DEFAULT 'PENDING_MEMBER',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_project_client FOREIGN KEY (client_id) REFERENCES user_accounts(id)
 );
@@ -90,6 +91,7 @@ CREATE TABLE IF NOT EXISTS project_tasks (
     depends_on_task_id BIGINT NULL,
     freelancer_id BIGINT NULL,
     status VARCHAR(32) NOT NULL,
+    member_approval_status VARCHAR(32) NOT NULL DEFAULT 'PENDING_MEMBER',
     progress_percent INT DEFAULT 0,
     deliverable_notes VARCHAR(1000),
     client_feedback VARCHAR(1000),
@@ -106,6 +108,7 @@ CREATE TABLE IF NOT EXISTS recovery_plans (
     withdrawn_freelancer_id BIGINT NOT NULL,
     strategy VARCHAR(64) NOT NULL,
     status VARCHAR(32) NOT NULL,
+    member_approval_status VARCHAR(32) NOT NULL DEFAULT 'PENDING_MEMBER',
     revised_total_cost DECIMAL(12,2),
     manual_baseline_cost DECIMAL(12,2),
     cost_savings_vs_manual DECIMAL(12,2),
@@ -117,4 +120,30 @@ CREATE TABLE IF NOT EXISTS recovery_plans (
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_recovery_project FOREIGN KEY (project_id) REFERENCES projects(id),
     CONSTRAINT fk_recovery_freelancer FOREIGN KEY (withdrawn_freelancer_id) REFERENCES freelancer_profiles(id)
+);
+
+CREATE TABLE IF NOT EXISTS chat_messages (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    project_id BIGINT NOT NULL,
+    sender_id BIGINT NOT NULL,
+    sender_role VARCHAR(32) NOT NULL,
+    message VARCHAR(2000) NOT NULL,
+    sent_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_chat_project FOREIGN KEY (project_id) REFERENCES projects(id),
+    CONSTRAINT fk_chat_sender FOREIGN KEY (sender_id) REFERENCES user_accounts(id)
+);
+
+CREATE TABLE IF NOT EXISTS project_applications (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    project_id BIGINT NOT NULL,
+    task_id BIGINT NULL,
+    applicant_id BIGINT NOT NULL,
+    cover_note VARCHAR(1500),
+    proposed_rate DECIMAL(10,2),
+    status VARCHAR(32) NOT NULL DEFAULT 'PENDING',
+    company_note VARCHAR(500),
+    applied_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_app_project FOREIGN KEY (project_id) REFERENCES projects(id),
+    CONSTRAINT fk_app_task FOREIGN KEY (task_id) REFERENCES project_tasks(id),
+    CONSTRAINT fk_app_applicant FOREIGN KEY (applicant_id) REFERENCES freelancer_profiles(id)
 );

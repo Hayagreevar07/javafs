@@ -135,17 +135,21 @@ public class TeamRecommendationService {
         if (explicit != null) {
             explicit.stream().map(String::trim).filter(s -> !s.isEmpty()).forEach(skills::add);
         }
-        String text = ((title != null ? title : "") + " " + (desc != null ? desc : "")).toLowerCase();
-        if (text.matches(".*(ui|ux|design|figma|wireframe|portal|dashboard|web|site|app).*")) skills.add("UI/UX Design");
-        if (text.matches(".*(data|sql|mysql|database|inventory|store|ecommerce|tracker|analytics).*")) skills.add("MySQL");
-        if (text.matches(".*(api|backend|spring|java|service|server|auth|payment|checkout).*")) skills.add("Spring Boot");
-        if (text.matches(".*(frontend|react|html|css|js|dashboard|portal|storefront|web).*")) skills.add("React");
-        if (text.matches(".*(python|ml|ai|etl|report|analytics).*")) skills.add("Python");
-        if (text.matches(".*(cloud|devops|deploy|docker|ci).*")) skills.add("DevOps");
-        if (skills.isEmpty()) {
-            skills.addAll(List.of("UI/UX Design", "MySQL", "Spring Boot", "React"));
+        // If the client explicitly selected which parts/skills they need, respect their exact scope!
+        if (!skills.isEmpty()) {
+            return skills;
         }
-        skills.add("QA Testing");
+        String text = ((title != null ? title : "") + " " + (desc != null ? desc : "")).toLowerCase();
+        if (text.matches(".*(ui|ux|design|figma|wireframe|prototype).*")) skills.add("UI/UX Design");
+        if (text.matches(".*(sql|mysql|database|schema|db).*")) skills.add("MySQL");
+        if (text.matches(".*(api|backend|spring|java|microservice|server).*")) skills.add("Spring Boot");
+        if (text.matches(".*(frontend|react|html|css|dashboard|storefront).*")) skills.add("React");
+        if (text.matches(".*(python|ml|ai|etl|analytics).*")) skills.add("Python");
+        if (text.matches(".*(cloud|devops|deploy|docker|ci).*")) skills.add("DevOps");
+        if (text.matches(".*(qa|test|testing|audit).*")) skills.add("QA Testing");
+        if (skills.isEmpty()) {
+            skills.add("Spring Boot");
+        }
         return skills;
     }
 
@@ -348,6 +352,9 @@ public class TeamRecommendationService {
     public Project approveTeam(Long projectId) {
         Project project = projectRepository.findById(projectId)
                 .orElseThrow(() -> new IllegalArgumentException("Project not found: " + projectId));
+        if (project.getStatus() == ProjectStatus.ACTIVE || project.getStatus() == ProjectStatus.COMPLETED) {
+            return project;
+        }
         List<ProjectTask> tasks = taskRepository.findByProjectIdOrderByOrderIndexAsc(projectId);
 
         for (ProjectTask task : tasks) {

@@ -76,6 +76,58 @@ public class DataSeeder implements CommandLineRunner {
         ensureFreelancer("Daniel Cho", "daniel@crewova.io", "Full-Stack Python & React Engineer",
                 ExperienceLevel.INTERMEDIATE, 4, 45, 4900, 1800, PaymentModel.PER_PROJECT_DEADLINE, 35, 4.8, 13, Set.of("Python", "React", "MySQL", "UI/UX Design"));
 
+        // 35 additional employees (51 total) across all skills, levels, and billing models
+        String[][] extraTalent = {
+                {"Kiran Desai", "kiran@crewova.io", "Senior Java & Spring Cloud Architect", "EXPERT", "7", "62", "6900", "2600", "PER_MONTH", "40", "4.9", "30", "Java,Spring Boot,REST API,DevOps"},
+                {"Meera Iyer", "meera@crewova.io", "UI/UX Design Lead & Design Systems", "EXPERT", "5", "54", "5900", "2150", "PER_PROJECT_DEADLINE", "35", "4.8", "20", "UI/UX Design,HTML/CSS,React"},
+                {"Noah Sterling", "noah@crewova.io", "Backend MySQL & API Specialist", "INTERMEDIATE", "3", "41", "4500", "1650", "PER_TASK_FIXED", "35", "4.7", "12", "MySQL,Spring Boot,REST API"},
+                {"Ava Jenkins", "ava@crewova.io", "Junior Frontend & CSS Developer", "BEGINNER", "1", "21", "2300", "850", "HOURLY", "30", "4.5", "3", "HTML/CSS,React,UI/UX Design"},
+                {"Vikram Singh", "vikram@crewova.io", "DevOps & Kubernetes Engineer", "EXPERT", "6", "60", "6600", "2400", "PER_MONTH", "35", "4.9", "24", "DevOps,Python,Spring Boot"},
+                {"Grace Liu", "grace@crewova.io", "QA Automation & Performance Tester", "INTERMEDIATE", "3", "35", "3900", "1450", "PER_TASK_FIXED", "35", "4.7", "15", "QA Testing,Java,REST API"},
+                {"Mateo Cruz", "mateo@crewova.io", "React & Next.js Frontend Developer", "INTERMEDIATE", "4", "47", "5100", "1900", "PER_PROJECT_DEADLINE", "35", "4.8", "17", "React,HTML/CSS,UI/UX Design"},
+                {"Sana Khan", "sana@crewova.io", "Junior QA & Manual Testing Analyst", "BEGINNER", "1", "20", "2200", "800", "PER_TASK_FIXED", "30", "4.6", "2", "QA Testing,HTML/CSS"},
+                {"Leo Zhang", "leo@crewova.io", "Python Data & ML Pipeline Engineer", "EXPERT", "5", "58", "6300", "2300", "PER_MONTH", "35", "4.9", "21", "Python,MySQL,REST API"},
+                {"Olivia Ross", "olivia@crewova.io", "Full-Stack Java & React Engineer", "INTERMEDIATE", "3", "43", "4700", "1750", "HOURLY", "35", "4.7", "11", "Java,React,MySQL"},
+                {"Tariq Ali", "tariq@crewova.io", "Junior SQL & Backend Associate", "BEGINNER", "1", "23", "2500", "920", "PER_TASK_FIXED", "30", "4.5", "4", "MySQL,Java,Spring Boot"},
+                {"Emily Foster", "emily@crewova.io", "Product UI/UX & Wireframe Specialist", "INTERMEDIATE", "3", "39", "4200", "1550", "PER_PROJECT_DEADLINE", "30", "4.7", "13", "UI/UX Design,HTML/CSS"},
+                {"Siddharth Nair", "siddharth@crewova.io", "Senior Spring Boot & Security Engineer", "EXPERT", "6", "61", "6700", "2500", "PER_MONTH", "40", "4.9", "26", "Java,Spring Boot,MySQL,REST API"},
+                {"Clara Weber", "clara@crewova.io", "Frontend React & Accessibility Lead", "EXPERT", "5", "53", "5800", "2100", "PER_TASK_FIXED", "35", "4.8", "19", "React,HTML/CSS,UI/UX Design"},
+                {"Benny Park", "benny@crewova.io", "Junior Python & QA Engineer", "BEGINNER", "1", "22", "2400", "880", "HOURLY", "30", "4.6", "3", "Python,QA Testing,MySQL"},
+                {"Yuki Tanaka", "yuki@crewova.io", "Cloud DevOps & CI/CD Specialist", "INTERMEDIATE", "4", "49", "5300", "1950", "PER_MONTH", "35", "4.8", "14", "DevOps,REST API,Python"},
+                {"Nikhil Sharma", "nikhil@crewova.io", "Java Microservices & SQL Developer", "INTERMEDIATE", "3", "44", "4800", "1800", "PER_TASK_FIXED", "35", "4.7", "12", "Java,Spring Boot,MySQL"},
+                {"Isabella Rossi", "isabella@crewova.io", "Senior UX Architect & Prototyping", "EXPERT", "5", "55", "6000", "2200", "PER_PROJECT_DEADLINE", "30", "4.9", "22", "UI/UX Design,React,HTML/CSS"},
+                {"Samir Patel", "samir@crewova.io", "Junior Frontend & Testing Associate", "BEGINNER", "1", "21", "2350", "860", "PER_TASK_FIXED", "30", "4.5", "2", "HTML/CSS,React,QA Testing"},
+                {"Rachel Green", "rachel@crewova.io", "Database Reliability & MySQL Engineer", "EXPERT", "6", "57", "6200", "2300", "PER_MONTH", "35", "4.8", "23", "MySQL,Python,DevOps"},
+                {"Kabir Malhotra", "kabir@crewova.io", "Spring Boot & REST API Developer", "INTERMEDIATE", "3", "42", "4600", "1700", "HOURLY", "35", "4.7", "10", "Java,Spring Boot,REST API"},
+                {"Zoe Mitchell", "zoe@crewova.io", "React UI & Component Engineer", "INTERMEDIATE", "4", "46", "5000", "1850", "PER_PROJECT_DEADLINE", "35", "4.8", "15", "React,HTML/CSS,UI/UX Design"},
+                {"Harish Menon", "harish@crewova.io", "QA Lead & Integration Testing", "EXPERT", "5", "50", "5500", "2000", "PER_TASK_FIXED", "35", "4.9", "25", "QA Testing,Spring Boot,MySQL"},
+                {"Nina Alvarez", "nina@crewova.io", "Junior UI/UX & HTML Designer", "BEGINNER", "1", "23", "2500", "900", "HOURLY", "30", "4.6", "4", "UI/UX Design,HTML/CSS"},
+                {"Owen Wright", "owen@crewova.io", "Full-Stack Python & DevOps Engineer", "INTERMEDIATE", "4", "48", "5200", "1900", "PER_MONTH", "35", "4.7", "14", "Python,DevOps,MySQL"},
+                {"Divya Krishnan", "divya@crewova.io", "Senior Java & MySQL Architect", "EXPERT", "7", "63", "7000", "2650", "PER_TASK_FIXED", "40", "4.9", "31", "Java,Spring Boot,MySQL,REST API"},
+                {"Felix Hoffmann", "felix@crewova.io", "Frontend React & QA Developer", "INTERMEDIATE", "3", "40", "4400", "1600", "PER_PROJECT_DEADLINE", "35", "4.6", "9", "React,HTML/CSS,QA Testing"},
+                {"Ananya Roy", "ananya@crewova.io", "Junior Data & Python Developer", "BEGINNER", "1", "24", "2600", "950", "HOURLY", "30", "4.5", "3", "Python,MySQL,QA Testing"},
+                {"Marcus Vance", "marcus@crewova.io", "DevOps & REST API Engineer", "EXPERT", "5", "59", "6400", "2350", "PER_MONTH", "35", "4.8", "20", "DevOps,REST API,Spring Boot"},
+                {"Tessa Kim", "tessa@crewova.io", "UI/UX & Frontend Integrator", "INTERMEDIATE", "3", "41", "4500", "1680", "PER_TASK_FIXED", "30", "4.7", "11", "UI/UX Design,React,HTML/CSS"},
+                {"Ritesh Agarwal", "ritesh@crewova.io", "Backend Spring Boot & SQL Engineer", "INTERMEDIATE", "4", "45", "4900", "1820", "PER_PROJECT_DEADLINE", "35", "4.8", "16", "Java,Spring Boot,MySQL"},
+                {"Lydia Vance", "lydia@crewova.io", "Junior QA & Documentation Specialist", "BEGINNER", "1", "20", "2200", "820", "PER_TASK_FIXED", "30", "4.6", "2", "QA Testing,HTML/CSS"},
+                {"Gaurav Kulkarni", "gaurav@crewova.io", "Senior Full-Stack Java & React Lead", "EXPERT", "6", "60", "6600", "2450", "PER_MONTH", "40", "4.9", "27", "Java,Spring Boot,React,MySQL"},
+                {"Sienna Brooks", "sienna@crewova.io", "Python Analytics & BI Developer", "INTERMEDIATE", "3", "43", "4700", "1720", "HOURLY", "35", "4.7", "12", "Python,MySQL,UI/UX Design"},
+                {"Devansh Kapoor", "devansh@crewova.io", "Junior Backend & API Developer", "BEGINNER", "1", "25", "2700", "980", "PER_TASK_FIXED", "30", "4.6", "4", "Java,Spring Boot,REST API"}
+        };
+        for (String[] row : extraTalent) {
+            ensureFreelancer(row[0], row[1], row[2],
+                    ExperienceLevel.valueOf(row[3]),
+                    Integer.parseInt(row[4]),
+                    Double.parseDouble(row[5]),
+                    Double.parseDouble(row[6]),
+                    Double.parseDouble(row[7]),
+                    PaymentModel.valueOf(row[8]),
+                    Integer.parseInt(row[9]),
+                    Double.parseDouble(row[10]),
+                    Integer.parseInt(row[11]),
+                    Set.of(row[12].split(",")));
+        }
+
         if (templateRepo.count() > 0) return;
 
         // Predefined Project Templates with Task Dependencies
@@ -132,8 +184,12 @@ public class DataSeeder implements CommandLineRunner {
         Project seeded = teamService.createProjectWithRecommendedTeam(sampleReq);
         teamService.approveTeam(seeded.getId());
 
-        // Advance first 2 tasks slightly to make the demo realistic
+        // Advance first 2 tasks slightly and mark seeded team as ACCEPTED
         List<ProjectTask> seededTasks = taskRepo.findByProjectIdOrderByOrderIndexAsc(seeded.getId());
+        for (ProjectTask st : seededTasks) {
+            st.setMemberApprovalStatus(MemberApprovalStatus.ACCEPTED);
+            taskRepo.save(st);
+        }
         if (seededTasks.size() >= 2) {
             seededTasks.get(0).setProgressPercent(100);
             seededTasks.get(0).setStatus(TaskStatus.APPROVED);

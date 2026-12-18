@@ -48,6 +48,10 @@ public class ProjectTask {
     @Column(nullable = false)
     private TaskStatus status = TaskStatus.UNASSIGNED;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private MemberApprovalStatus memberApprovalStatus = MemberApprovalStatus.PENDING_MEMBER;
+
     private int progressPercent = 0;
 
     @Column(length = 1000)
@@ -87,6 +91,8 @@ public class ProjectTask {
     public void setAssignedFreelancer(FreelancerProfile assignedFreelancer) { this.assignedFreelancer = assignedFreelancer; }
     public TaskStatus getStatus() { return status; }
     public void setStatus(TaskStatus status) { this.status = status; }
+    public MemberApprovalStatus getMemberApprovalStatus() { return memberApprovalStatus; }
+    public void setMemberApprovalStatus(MemberApprovalStatus memberApprovalStatus) { this.memberApprovalStatus = memberApprovalStatus; }
     public int getProgressPercent() { return progressPercent; }
     public void setProgressPercent(int progressPercent) { this.progressPercent = progressPercent; }
     public String getDeliverableNotes() { return deliverableNotes; }

@@ -23,6 +23,8 @@ public class ProjectController {
     private final RecoveryPlanRepository recoveryPlanRepository;
     private final FreelancerProfileRepository freelancerRepository;
     private final UserAccountRepository userRepository;
+    private final ChatMessageRepository chatMessageRepository;
+    private final ProjectApplicationRepository applicationRepository;
     private final TeamRecommendationService teamService;
     private final ProjectRecoveryService recoveryService;
 
@@ -31,6 +33,8 @@ public class ProjectController {
                              RecoveryPlanRepository recoveryPlanRepository,
                              FreelancerProfileRepository freelancerRepository,
                              UserAccountRepository userRepository,
+                             ChatMessageRepository chatMessageRepository,
+                             ProjectApplicationRepository applicationRepository,
                              TeamRecommendationService teamService,
                              ProjectRecoveryService recoveryService) {
         this.projectRepository = projectRepository;
@@ -38,6 +42,8 @@ public class ProjectController {
         this.recoveryPlanRepository = recoveryPlanRepository;
         this.freelancerRepository = freelancerRepository;
         this.userRepository = userRepository;
+        this.chatMessageRepository = chatMessageRepository;
+        this.applicationRepository = applicationRepository;
         this.teamService = teamService;
         this.recoveryService = recoveryService;
     }
@@ -119,6 +125,7 @@ public class ProjectController {
         List<ProjectTask> allTasks = taskRepository.findByProjectIdOrderByOrderIndexAsc(project.getId());
         double totalCapWeight = Math.max(1.0, allTasks.stream().mapToDouble(t -> t.getCapacitySize().getWeight()).sum());
         task.setAssignedFreelancer(fp);
+        task.setMemberApprovalStatus(MemberApprovalStatus.PENDING_MEMBER);
         task.setEstimatedCost(teamService.calculateTaskCost(project, task, fp, totalCapWeight, 1.0));
         taskRepository.save(task);
         teamService.recalculateSinglePointsOfFailure(allTasks);
@@ -158,6 +165,9 @@ public class ProjectController {
             return ResponseEntity.status(403).body(Map.of("error", "Access denied: Only Client or Organization accounts can approve deliverables."));
         }
         return taskRepository.findById(taskId).map(task -> {
+            if (task.getStatus() == TaskStatus.APPROVED) {
+                return ResponseEntity.ok(task);
+            }
             task.setStatus(TaskStatus.APPROVED);
             task.setProgressPercent(100);
             if (body != null) {
@@ -275,6 +285,8 @@ public class ProjectController {
                     freelancerRepository.save(fp);
                 }
             }
+            applicationRepository.deleteAll(applicationRepository.findByProjectIdOrderByAppliedAtDesc(id));
+            chatMessageRepository.deleteAll(chatMessageRepository.findByProjectIdOrderBySentAtAsc(id));
             recoveryPlanRepository.deleteAll(recoveryPlanRepository.findByProjectIdOrderByCreatedAtDesc(id));
             taskRepository.deleteAll(tasks);
             projectRepository.delete(project);
@@ -374,6 +386,57 @@ public class ProjectController {
             all.removeIf(item -> item.getId().equals(taskId));
             recalculateProjectTotals(project, all);
             return getProjectDetail(project.getId());
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    @PostMapping("/tasks/{taskId}/member-accept")
+    public ResponseEntity<?> memberAcceptTask(@PathVariable Long taskId,
+                                              @RequestHeader(value = "X-User-Id", required = false) Long actorUserId) {
+        return taskRepository.findById(taskId).map(t -> {
+            if (actorUserId != null && t.getAssignedFreelancer() != null
+                    && !t.getAssignedFreelancer().getUser().getId().equals(actorUserId)) {
+                return ResponseEntity.status(403).body(Map.of("error", "Only the assigned member can accept this task."));
+            }
+            t.setMemberApprovalStatus(MemberApprovalStatus.ACCEPTED);
+            if (t.getProject().getStatus() == ProjectStatus.ACTIVE && t.getStatus() == TaskStatus.UNASSIGNED) {
+                t.setStatus(TaskStatus.TODO);
+            }
+            return ResponseEntity.ok(taskRepository.save(t));
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    @PostMapping("/tasks/{taskId}/member-decline")
+    public ResponseEntity<?> memberDeclineTask(@PathVariable Long taskId,
+                                               @RequestHeader(value = "X-User-Id", required = false) Long actorUserId) {
+        return taskRepository.findById(taskId).map(t -> {
+            FreelancerProfile current = t.getAssignedFreelancer();
+            if (actorUserId != null && current != null && !current.getUser().getId().equals(actorUserId)) {
+                return ResponseEntity.status(403).body(Map.of("error", "Only the assigned member can decline this task."));
+            }
+            Long declinedId = current != null ? current.getId() : -1L;
+            if (current != null && t.getStatus() != TaskStatus.UNASSIGNED && t.getStatus() != TaskStatus.APPROVED) {
+                current.setAllocatedHours(Math.max(0, current.getAllocatedHours() - t.getEstimatedHours()));
+                freelancerRepository.save(current);
+            }
+            // Auto-assign next best available freelancer
+            final String skill = t.getRequiredSkill();
+            FreelancerProfile nextBest = freelancerRepository.findByAvailabilityStatusNot(AvailabilityStatus.UNAVAILABLE)
+                    .stream()
+                    .filter(f -> !f.getId().equals(declinedId))
+                    .filter(f -> f.hasSkill(skill))
+                    .max(Comparator.comparingDouble(FreelancerProfile::getRating))
+                    .orElseGet(() -> freelancerRepository.findByAvailabilityStatusNot(AvailabilityStatus.UNAVAILABLE)
+                            .stream()
+                            .filter(f -> !f.getId().equals(declinedId))
+                            .max(Comparator.comparingDouble(FreelancerProfile::getRating))
+                            .orElse(null));
+
+            t.setAssignedFreelancer(nextBest);
+            t.setMemberApprovalStatus(nextBest != null ? MemberApprovalStatus.PENDING_MEMBER : MemberApprovalStatus.DECLINED);
+            ProjectTask saved = taskRepository.save(t);
+            Project project = t.getProject();
+            recalculateProjectTotals(project, taskRepository.findByProjectIdOrderByOrderIndexAsc(project.getId()));
+            return ResponseEntity.ok(saved);
         }).orElse(ResponseEntity.notFound().build());
     }
 

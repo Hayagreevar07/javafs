@@ -1,7 +1,9 @@
 package com.crewova;
 
 import com.crewova.controller.AuthController;
+import com.crewova.controller.ChatController;
 import com.crewova.controller.FreelancerController;
+import com.crewova.controller.ProjectApplicationController;
 import com.crewova.controller.ProjectController;
 import com.crewova.dto.CreateProjectRequest;
 import org.springframework.http.HttpStatus;
@@ -45,6 +47,10 @@ class CrewovaPlatformTests {
     private FreelancerController freelancerController;
     @Autowired
     private AuthController authController;
+    @Autowired
+    private ChatController chatController;
+    @Autowired
+    private ProjectApplicationController appController;
 
     @Test
     void testSmartTeamFormationAndSpofDetection() {
@@ -215,5 +221,90 @@ class CrewovaPlatformTests {
                 "password", "demo123",
                 "portal", "EMPLOYEE"));
         assertEquals(HttpStatus.OK, empOk.getStatusCode());
+    }
+
+    @Test
+    void testIndividualMemberApprovalAndTeamChat() {
+        UserAccount org = userRepo.findByEmailIgnoreCase("org@crewova.io").orElseThrow();
+        ProjectTemplate tpl = templateRepo.findAll().get(0);
+
+        CreateProjectRequest req = new CreateProjectRequest();
+        req.setClientId(org.getId());
+        req.setTitle("Chat & Approval Test Project");
+        req.setDescription("Testing individual member accept/decline and team chat.");
+        req.setTemplateId(tpl.getId());
+        req.setBudget(new BigDecimal("5000"));
+        req.setDeadline(LocalDate.now().plusDays(20));
+
+        Project p = teamService.createProjectWithRecommendedTeam(req);
+        List<ProjectTask> tasks = taskRepo.findByProjectIdOrderByOrderIndexAsc(p.getId());
+        ProjectTask t1 = tasks.get(0);
+        assertEquals(MemberApprovalStatus.PENDING_MEMBER, t1.getMemberApprovalStatus());
+
+        // Member accepts task
+        Long flUserId = t1.getAssignedFreelancer().getUser().getId();
+        projectController.memberAcceptTask(t1.getId(), flUserId);
+        assertEquals(MemberApprovalStatus.ACCEPTED, taskRepo.findById(t1.getId()).orElseThrow().getMemberApprovalStatus());
+
+        // Another member declines task -> auto-reassigned
+        ProjectTask t2 = tasks.get(1);
+        Long origFlId = t2.getAssignedFreelancer().getId();
+        Long origFlUserId = t2.getAssignedFreelancer().getUser().getId();
+        projectController.memberDeclineTask(t2.getId(), origFlUserId);
+        ProjectTask updatedT2 = taskRepo.findById(t2.getId()).orElseThrow();
+        assertNotEquals(origFlId, updatedT2.getAssignedFreelancer().getId());
+        assertEquals(MemberApprovalStatus.PENDING_MEMBER, updatedT2.getMemberApprovalStatus());
+
+        // Team chat between Organization and Member
+        chatController.sendMessage(p.getId(), org.getId(), java.util.Map.of("message", "Welcome to the team!"));
+        chatController.sendMessage(p.getId(), flUserId, java.util.Map.of("message", "Excited to start!"));
+        assertEquals(2, chatController.getMessages(p.getId()).size());
+    }
+
+    @Test
+    void testInternshalaStyleProjectApplicationsAcceptAndReject() {
+        UserAccount org = userRepo.findByEmailIgnoreCase("org@crewova.io").orElseThrow();
+        UserAccount ethanUser = userRepo.findByEmailIgnoreCase("ethan@crewova.io").orElseThrow();
+        UserAccount priyaUser = userRepo.findByEmailIgnoreCase("priya@crewova.io").orElseThrow();
+        Project proj = projectRepo.findAll().get(0);
+        List<ProjectTask> tasks = taskRepo.findByProjectIdOrderByOrderIndexAsc(proj.getId());
+
+        // Employee 1 applies & Company accepts
+        ResponseEntity<?> res1 = appController.applyToProject(proj.getId(), ethanUser.getId(), java.util.Map.of(
+                "coverNote", "5+ years Spring Boot experience",
+                "taskId", tasks.get(0).getId()
+        ));
+        assertEquals(HttpStatus.OK, res1.getStatusCode());
+        ProjectApplication app1 = (ProjectApplication) res1.getBody();
+        assertEquals(ApplicationStatus.PENDING, app1.getStatus());
+
+        ResponseEntity<?> accRes = appController.acceptApplication(app1.getId(), org.getId(), java.util.Map.of("companyNote", "Welcome aboard!"));
+        assertEquals(HttpStatus.OK, accRes.getStatusCode());
+        assertEquals(ApplicationStatus.ACCEPTED, ((ProjectApplication) accRes.getBody()).getStatus());
+
+        // Employee 2 applies & Company rejects
+        ResponseEntity<?> res2 = appController.applyToProject(proj.getId(), priyaUser.getId(), java.util.Map.of(
+                "coverNote", "Frontend specialist"
+        ));
+        ProjectApplication app2 = (ProjectApplication) res2.getBody();
+        ResponseEntity<?> rejRes = appController.rejectApplication(app2.getId(), org.getId(), java.util.Map.of("companyNote", "Role filled"));
+        assertEquals(ApplicationStatus.REJECTED, ((ProjectApplication) rejRes.getBody()).getStatus());
+    }
+
+    @Test
+    void testPartialScopeProjectOnlyCreatesRequestedParts() {
+        UserAccount org = userRepo.findByEmailIgnoreCase("org@crewova.io").orElseThrow();
+        CreateProjectRequest req = new CreateProjectRequest();
+        req.setClientId(org.getId());
+        req.setTitle("UI Redesign Only");
+        req.setDescription("Only need UI wireframes, no backend or QA.");
+        req.setRequiredSkills(List.of("UI/UX Design"));
+        req.setBudget(new BigDecimal("1200"));
+        req.setDeadline(LocalDate.now().plusDays(10));
+
+        Project p = teamService.createProjectWithRecommendedTeam(req);
+        List<ProjectTask> tasks = taskRepo.findByProjectIdOrderByOrderIndexAsc(p.getId());
+        assertEquals(1, tasks.size());
+        assertEquals("UI/UX Design", tasks.get(0).getRequiredSkill());
     }
 }

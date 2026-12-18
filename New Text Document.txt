@@ -1,0 +1,33 @@
+# Custom MySQL credentials
+$env:CREWOVA_DB_USER="root"
+$env:CREWOVA_DB_PASS="1234"
+.\mvnw.cmd spring-boot:run
+
+# Or in-memory H2 mode (no MySQL required)
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=h2"
+
+
+
+Organization (ORGANIZATION): org@crewova.io (Apex Tech Organization)
+Client (CLIENT): client@crewova.io (Aarav Mehta — FinTech Client)
+Client (CLIENT): elena@crewova.io (Elena Vance — Retail Client)
+Employee / Member Portal (Employee Login)
+
+(51 total employees seeded — here are a few across each tier)
+
+Expert:
+maya@crewova.io (Maya Lin — UI/UX Design, React, HTML/CSS)
+rohan@crewova.io (Rohan Verma — Java, Spring Boot, MySQL, REST API)
+ethan@crewova.io (Ethan Brooks — Java, Spring Boot, REST API, MySQL)
+kiran@crewova.io (Kiran Desai — Java, Spring Boot, REST API, DevOps)
+divya@crewova.io (Divya Krishnan — Java, Spring Boot, MySQL, REST API)
+Intermediate:
+sofia@crewova.io (Sofia Patel — Java, Spring Boot, React, MySQL)
+carlos@crewova.io (Carlos Mendez — DevOps, Spring Boot, REST API)
+priya@crewova.io (Priya Nair — React, HTML/CSS, UI/UX Design)
+arjun@crewova.io (Arjun Rao — QA Testing, Java, REST API)
+Beginner:
+liam@crewova.io (Liam O'Connor — HTML/CSS, QA Testing, React)
+nadia@crewova.io (Nadia Kim — Python, MySQL, QA Testing)
+hannah@crewova.io (Hannah Park — React, HTML/CSS, QA Testing)
+devansh@crewova.io (Devansh Kapoor — Java, Spring Boot, REST API)

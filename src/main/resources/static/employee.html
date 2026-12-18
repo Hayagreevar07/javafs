@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crewova — Employee / Member Portal</title>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">
+        <div class="brand-icon">C</div>
+        <div>
+            <h1>Crewova <span class="badge badge-success" style="margin-left:0.35rem;">Employee Portal</span></h1>
+            <span class="subtitle">My Tasks, Project Details, Team Chat &amp; Availability</span>
+        </div>
+    </div>
+    <nav class="nav-tabs hidden" id="empNav">
+        <button class="nav-btn active" data-view="mytasks">My Tasks &amp; Approvals</button>
+        <button class="nav-btn" data-view="browse">Browse &amp; Apply</button>
+        <button class="nav-btn" data-view="projects">Projects &amp; Team Chat</button>
+        <button class="nav-btn" data-view="profile">My Profile (Free/Busy)</button>
+    </nav>
+    <div class="user-bar">
+        <span id="empUserBadge" class="muted">Not signed in</span>
+        <button class="btn btn-outline btn-sm hidden" id="empLogoutBtn">Sign Out</button>
+        <a href="/" class="btn btn-outline btn-sm" style="text-decoration:none;">Switch Portal</a>
+    </div>
+</header>
+
+<main class="container">
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- Dedicated Employee Login / Register Gate -->
+    <section id="empAuthGate" class="card login-gate">
+        <h2>Employee / Freelancer Sign In</h2>
+        <p class="muted" style="margin-top:0.25rem;">Sign in to accept task invitations, view project details, update progress, and chat with your team.</p>
+        <div class="modal-tabs" style="margin-top:0.85rem;">
+            <button class="tab-pill active" data-auth-tab="login">Sign In</button>
+            <button class="tab-pill" data-auth-tab="register">Register Member</button>
+        </div>
+        <form id="empLoginForm" class="form-grid">
+            <div class="form-group full"><label>Email</label><input type="email" id="eLoginEmail" required placeholder="maya@crewova.io"></div>
+            <div class="form-group full"><label>Password</label><input type="password" id="eLoginPass" required value="demo123"></div>
+            <div class="form-group full actions-row">
+                <button type="submit" class="btn btn-success" style="flex:1;">Sign In to Employee Portal</button>
+                <button type="button" class="btn btn-outline btn-sm" id="eDemoBtn">Demo Member</button>
+            </div>
+        </form>
+        <form id="empRegisterForm" class="form-grid hidden">
+            <div class="form-group full"><label>Full Name</label><input type="text" id="eRegName" required placeholder="Alex Rivera"></div>
+            <div class="form-group"><label>Email</label><input type="email" id="eRegEmail" required></div>
+            <div class="form-group"><label>Password</label><input type="password" id="eRegPass" required value="demo123"></div>
+            <div class="form-group"><label>Level</label><select id="eRegLevel"><option value="BEGINNER">Beginner</option><option value="INTERMEDIATE">Intermediate</option><option value="EXPERT">Expert</option></select></div>
+            <div class="form-group"><label>Hourly Rate ($)</label><input type="number" id="eRegHourly" value="25" min="10"></div>
+            <div class="form-group"><label>Monthly Rate ($)</label><input type="number" id="eRegMonthly" value="2800" min="500"></div>
+            <div class="form-group"><label>Project Rate ($)</label><input type="number" id="eRegProj" value="1100" min="200"></div>
+            <div class="form-group full"><label>Headline</label><input type="text" id="eRegHead" value="Full-Stack Developer"></div>
+            <div class="form-group full"><label>Skills (comma-separated)</label><input type="text" id="eRegSkills" value="Java, Spring Boot, MySQL"></div>
+            <div class="form-group full"><button type="submit" class="btn btn-success full-width">Create Employee Account</button></div>
+        </form>
+    </section>
+
+    <!-- Authenticated Employee Workspace -->
+    <div id="empApp" class="hidden">
+        <section id="view-mytasks" class="view active">
+            <div class="panel-header">
+                <div><h2>My Assigned Tasks &amp; Individual Approvals</h2><p class="muted">Accept or decline new task assignments and update your progress.</p></div>
+                <button class="btn btn-outline btn-sm" id="refreshMyTasksBtn">Refresh</button>
+            </div>
+            <div id="myTasksContainer" class="task-list"></div>
+        </section>
+
+        <section id="view-browse" class="view">
+            <div class="panel-header">
+                <div><h2>Browse Posted Projects &amp; Apply</h2><p class="muted">Request to join open projects or specific tasks—just like Internshala.</p></div>
+                <button class="btn btn-outline btn-sm" id="refreshBrowseBtn">Refresh</button>
+            </div>
+            <div id="browseProjectsGrid" class="talent-grid"></div>
+            <div class="card" style="margin-top:1.25rem;">
+                <h3>My Submitted Applications</h3>
+                <div id="myApplicationsList" class="task-list"></div>
+            </div>
+        </section>
+
+        <section id="view-projects" class="view">
+            <div class="split-layout">
+                <aside class="sidebar-panel">
+                    <div class="panel-header"><h3>Projects</h3></div>
+                    <div id="projectList" class="project-list"></div>
+                </aside>
+                <div class="detail-panel" id="projectDetailPanel">
+                    <div class="empty-state">Select a project to view full details, dependencies, and Team Chat.</div>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-profile" class="view">
+            <div id="profileContainer" class="card form-card"></div>
+        </section>
+    </div>
+</main>
+
+<div id="taskModal" class="modal hidden">
+    <div class="modal-content">
+        <div class="modal-header"><h3 id="taskModalTitle">Update Task</h3><button class="close-btn" id="closeTaskModalBtn">&times;</button></div>
+        <div id="taskModalBody"></div>
+    </div>
+</div>
+
+<script src="/js/employee.js"></script>
+</body>
+</html>

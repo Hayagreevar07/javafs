@@ -42,6 +42,11 @@ public class ProjectRecoveryService {
     public RecoveryPlan handleFreelancerWithdrawal(Long projectId, Long withdrawnFreelancerId) {
         Project project = projectRepository.findById(projectId)
                 .orElseThrow(() -> new IllegalArgumentException("Project not found: " + projectId));
+        boolean hasPendingPlan = recoveryPlanRepository.findByProjectIdOrderByCreatedAtDesc(projectId)
+                .stream().anyMatch(rp -> "PROPOSED".equals(rp.getStatus()));
+        if (hasPendingPlan) {
+            throw new IllegalStateException("A recovery plan is already pending approval on this project. Approve or cancel it first.");
+        }
         FreelancerProfile withdrawn = freelancerRepository.findById(withdrawnFreelancerId)
                 .orElseThrow(() -> new IllegalArgumentException("Freelancer not found: " + withdrawnFreelancerId));
 
@@ -260,6 +265,7 @@ public class ProjectRecoveryService {
                 FreelancerProfile target = freelancerRepository.findById(item.getToFreelancerId())
                         .orElseThrow(() -> new IllegalArgumentException("Target freelancer not found"));
                 task.setAssignedFreelancer(target);
+                task.setMemberApprovalStatus(MemberApprovalStatus.PENDING_MEMBER);
                 target.setAllocatedHours(target.getAllocatedHours() + item.getEstimatedHours());
                 freelancerRepository.save(target);
                 task.setStatus(TaskStatus.RECOVERED);
